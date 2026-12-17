@@ -71,8 +71,8 @@ export const SHOTS = [
   // V · The Grand Finale — rise and turn to the moon; fireflies write the message
   { t: 25.6, p: v(21, 5.2, 10.5), l: v(30, 4.0, -4), fov: 45, focus: 20, bokeh: 0.4 },
   { t: 27.6, p: v(13, 9.5, 30), l: v(4, 8.5, -20), fov: 48, focus: 25, bokeh: 0.2 },
-  { t: 30.5, p: v(4.5, 13, 44), l: v(-4.5, 6.5, -40), fov: 50, focus: 34, bokeh: 0.1 },
-  { t: 35, p: v(2.8, 15.8, 42), l: v(-5.5, 5.5, -40), fov: 50, focus: 34, bokeh: 0.1 },
+  { t: 30.5, p: v(4.5, 13, 44), l: v(-8.5, 6.8, -40), fov: 50, focus: 34, bokeh: 0.1 },
+  { t: 35, p: v(2.8, 15.8, 42), l: v(-10, 5.8, -40), fov: 50, focus: 34, bokeh: 0.1 },
 ]
 
 export const DURATION = 35
