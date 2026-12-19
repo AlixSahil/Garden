@@ -37,3 +37,33 @@ export function pickFlower(ray, maxDistance = 40) {
 export function setHover(hit) {
   for (const [key, e] of registry) e.setHover(hit && hit.key === key ? hit.index : -1)
 }
+
+/** Nearest registered head of a species (by its info key) to a world position. */
+export function findNearest(infoKey, from, accept = () => true) {
+  let best = null
+  let bestD = Infinity
+  for (const [key, e] of registry) {
+    if (e.spec.info !== infoKey && !(infoKey === 'sunflowerBud' && /sunflower/i.test(e.spec.info))) continue
+    const { heads } = e
+    const n = heads.length / 3
+    for (let i = 0; i < n; i++) {
+      const dx = heads[i * 3] - from.x
+      const dz = heads[i * 3 + 2] - from.z
+      const d = dx * dx + dz * dz
+      if (d >= bestD) continue
+      _p.set(heads[i * 3], heads[i * 3 + 1], heads[i * 3 + 2])
+      const cand = { key, index: i, position: _p.clone(), entry: e, distance: Math.sqrt(d) }
+      if (!accept(cand)) continue
+      best = cand
+      bestD = d
+    }
+  }
+  return best
+}
+
+/** Every info key that currently has flowers in the garden. */
+export function presentSpecies() {
+  const out = new Set()
+  for (const e of registry.values()) out.add(e.spec.info)
+  return out
+}

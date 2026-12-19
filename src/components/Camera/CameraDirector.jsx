@@ -5,7 +5,7 @@ import gsap from 'gsap'
 import { evaluateShot } from '../../animation/cameraDirector'
 import { PATH, heightAt } from '../../world/terrain'
 import { live, useGarden } from '../../store/gardenStore'
-import { pickFlower, setHover } from '../Flowers/picking'
+import { pickFlower, setHover, findNearest } from '../Flowers/picking'
 import { FLOWER_INFO } from '../Flowers/flowerInfo'
 import { U } from '../../shaders/uniforms'
 
@@ -19,6 +19,23 @@ function infoKeyFor(hit) {
   const item = hit.entry.items[hit.index]
   if ((base === 'sunflower' || base === 'wildSunflower') && item?.bud === 2) return 'sunflowerBud'
   return base
+}
+
+// The live director registers itself here so UI (the herbarium) can steer the camera.
+let director = null
+
+function selectionFor(hit) {
+  const infoKey = infoKeyFor(hit)
+  const item = hit.entry.items[hit.index]
+  const spec = hit.entry.spec
+  const facing = spec.sunTrack ? [Math.sin(U.uSunYaw.value + item.yaw), 0, Math.cos(U.uSunYaw.value + item.yaw)] : null
+  return { key: hit.key, infoKey, info: FLOWER_INFO[infoKey], index: hit.index, position: hit.position.toArray(), radius: hit.entry.radius[hit.index], facing }
+}
+
+/** Walks the path to the nearest flower of a species and opens its botanical card. */
+export function visitSpecies(infoKey) {
+  if (!director) return false
+  return director.visit(infoKey)
 }
 
 /**
@@ -60,6 +77,10 @@ export default function CameraDirector() {
       ground: new THREE.Vector3(),
       pointerOn: 0,
       hoverHit: null,
+      vel: 0, // path velocity (momentum scrolling)
+      yawVel: 0, // drag inertia
+      keys: new Set(),
+      lastMove: null,
     }),
     []
   )
@@ -83,6 +104,7 @@ export default function CameraDirector() {
           if (s.mode === 'explore') {
             st.sT = st.s = EXPLORE_START
             st.dragYawT = st.dragYaw = 0
+            st.vel = st.yawVel = 0
           }
           startBlend(s.mode === 'explore' ? 2.8 : 0.01)
         }
@@ -123,7 +145,9 @@ export default function CameraDirector() {
       if (!exploring()) return
       e.preventDefault()
       leaveFocus()
-      st.sT = THREE.MathUtils.clamp(st.sT + Math.sign(e.deltaY) * Math.min(Math.abs(e.deltaY), 120) * 0.00016, S_MIN, S_MAX)
+      // trackpads send many small deltas, mice a few large ones: both feed one velocity
+      const d = THREE.MathUtils.clamp(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY, -160, 160)
+      st.vel = THREE.MathUtils.clamp(st.vel + d * 0.00042, -0.09, 0.09)
     }
     const onDown = (e) => {
       setNdc(e)
@@ -136,6 +160,12 @@ export default function CameraDirector() {
         const dy = e.clientY - st.drag.y
         st.drag.moved = Math.max(st.drag.moved, Math.hypot(dx, dy))
         if (st.drag.moved > 6) {
+          const now = performance.now()
+          if (st.lastMove) {
+            const dtm = Math.max(1, now - st.lastMove.t)
+            st.yawVel = THREE.MathUtils.lerp(st.yawVel, ((e.clientX - st.lastMove.x) * 0.004 * 1000) / dtm, 0.35)
+          }
+          st.lastMove = { t: now, x: e.clientX }
           st.dragYawT = st.drag.yaw + dx * 0.004
           if (st.drag.touch) st.sT = THREE.MathUtils.clamp(st.drag.s + dy * 0.0006, S_MIN, S_MAX)
         }
@@ -144,40 +174,51 @@ export default function CameraDirector() {
     const onUp = (e) => {
       const d = st.drag
       st.drag = null
+      // a fling keeps turning a little after release
+      if (st.lastMove && performance.now() - st.lastMove.t > 90) st.yawVel = 0
+      st.lastMove = null
       if (!d || d.moved > 6 || !exploring()) return
       setNdc(e)
       st.ray.setFromCamera(st.ndc, camera)
       // what the visitor sees highlighted is what they get
       const hit = st.hoverHit || pickFlower(st.ray.ray, 26)
-      if (hit) {
-        const infoKey = infoKeyFor(hit)
-        const item = hit.entry.items[hit.index]
-        const spec = hit.entry.spec
-        const facing = spec.sunTrack ? [Math.sin(U.uSunYaw.value + item.yaw), 0, Math.cos(U.uSunYaw.value + item.yaw)] : null
-        g().select({ key: hit.key, infoKey, info: FLOWER_INFO[infoKey], index: hit.index, position: hit.position.toArray(), radius: hit.entry.radius[hit.index], facing })
-      } else leaveFocus()
+      if (hit) g().select(selectionFor(hit))
+      else leaveFocus()
     }
     const onLeave = () => {
       st.hoverHit = null
       live.pointer.active = false
       st.drag = null
     }
+    // held keys walk continuously (applied per frame), so movement is smooth, not stepped
+    const MOVE_KEYS = { ArrowUp: 'f', w: 'f', W: 'f', ArrowDown: 'b', s: 'b', S: 'b', ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r' }
+    const typing = (e) => /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')
     const onKey = (e) => {
-      if (!exploring()) return
+      if (!exploring() || typing(e)) return
       if (e.key === 'Escape') leaveFocus()
-      const step = 0.012
-      if (e.key === 'ArrowUp' || e.key === 'w') (leaveFocus(), (st.sT = Math.min(S_MAX, st.sT + step)))
-      if (e.key === 'ArrowDown' || e.key === 's') (leaveFocus(), (st.sT = Math.max(S_MIN, st.sT - step)))
-      if (e.key === 'ArrowLeft' || e.key === 'a') st.dragYawT += 0.12
-      if (e.key === 'ArrowRight' || e.key === 'd') st.dragYawT -= 0.12
+      const k = MOVE_KEYS[e.key]
+      if (k) {
+        e.preventDefault()
+        if (k === 'f' || k === 'b') leaveFocus()
+        st.keys.add(k)
+      }
     }
+    const onKeyUp = (e) => {
+      const k = MOVE_KEYS[e.key]
+      if (k) st.keys.delete(k)
+    }
+    const onBlur = () => st.keys.clear()
     el.addEventListener('wheel', onWheel, { passive: false })
     el.addEventListener('pointerdown', onDown)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
     el.addEventListener('pointerleave', onLeave)
     window.addEventListener('keydown', onKey)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onBlur)
     return () => {
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onBlur)
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('pointerdown', onDown)
       window.removeEventListener('pointermove', onMove)
@@ -186,6 +227,32 @@ export default function CameraDirector() {
       window.removeEventListener('keydown', onKey)
     }
   }, [gl, camera])
+
+  // let the UI steer: fly to the nearest flower of a species
+  useEffect(() => {
+    director = {
+      visit: (infoKey) => {
+        const g = useGarden.getState()
+        if (g.stage !== 'experience' || g.mode !== 'explore') return false
+        const hit = findNearest(infoKey, camera.position, (h) => infoKeyFor(h) === infoKey)
+        if (!hit) return false
+        // walk the path to the point closest to that flower, so "return" is a short step
+        let best = st.sT
+        let bestD = Infinity
+        for (let i = 0; i <= 240; i++) {
+          const u = S_MIN + ((S_MAX - S_MIN) * i) / 240
+          const p = PATH.getPointAt(u)
+          const d = (p.x - hit.position.x) ** 2 + (p.z - hit.position.z) ** 2
+          if (d < bestD) (bestD = d), (best = u)
+        }
+        st.sT = best
+        st.vel = 0
+        g.select(selectionFor(hit))
+        return true
+      },
+    }
+    return () => (director = null)
+  }, [camera])
 
   useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 0.1)
@@ -218,7 +285,22 @@ export default function CameraDirector() {
       live.bokeh = st.shot.bokeh
     } else {
       // ── explore ──
-      st.s = damp(st.s, st.sT, 2.2, dt)
+      // momentum: velocity glides and decays; held keys push it continuously
+      if (st.keys.has('f')) st.vel = Math.min(0.05, st.vel + 0.09 * dt)
+      if (st.keys.has('b')) st.vel = Math.max(-0.05, st.vel - 0.09 * dt)
+      if (st.keys.has('l')) st.dragYawT += 1.3 * dt
+      if (st.keys.has('r')) st.dragYawT -= 1.3 * dt
+      if (Math.abs(st.vel) > 1e-5) {
+        if (g.selected && Math.abs(st.vel) > 0.004) g.select(null)
+        st.sT = THREE.MathUtils.clamp(st.sT + st.vel * dt, S_MIN, S_MAX)
+        if (st.sT === S_MIN || st.sT === S_MAX) st.vel *= 0.5
+        st.vel *= Math.exp(-dt * (st.keys.size ? 1.5 : 3.2))
+      }
+      if (!st.drag && Math.abs(st.yawVel) > 1e-4) {
+        st.dragYawT += st.yawVel * dt
+        st.yawVel *= Math.exp(-dt * 4.5)
+      }
+      st.s = damp(st.s, st.sT, 3.0, dt)
       st.yawT = live.pointer.active ? -st.ndc.x * 0.28 : 0
       st.pitchT = live.pointer.active ? st.ndc.y * 0.12 : 0
       st.yaw = damp(st.yaw, st.yawT, 2.5, dt)
@@ -301,3 +383,5 @@ export default function CameraDirector() {
 
   return null
 }
+
+if (typeof window !== 'undefined') window.__everbloomVisit = visitSpecies

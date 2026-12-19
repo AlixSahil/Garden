@@ -20,6 +20,7 @@ attribute vec3 aAxis;
 attribute float aClose;
 #endif
 attribute float aGlow;
+attribute float aTint;
 uniform float uBloomTime;
 uniform vec2 uBloomCenter;
 uniform float uSunYaw;
@@ -128,7 +129,7 @@ function patchVertex(shader, depth) {
           : `vPlantWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
       vRand = iData.y;
       vBud = gPetal * (1.0 - smoothstep(0.15, 0.85, gBloom));
-      vTint = iTint;
+      vTint = mix(vec3(1.0), iTint, aTint);
       vGlow = aGlow * (iData.y > 0.55 ? 1.0 : 0.22);
       vHover = abs(float(gl_InstanceID) - uHoverId) < 0.5 ? 1.0 : 0.0;`
       }
@@ -222,7 +223,11 @@ export function createPlantMaterials(o) {
           totalEmissiveRadiance += uSunColor * diffuseColor.rgb * (back * 0.85 + thru * 0.4) * uTranslucency;
           float pulse = 0.72 + 0.28 * sin(uTime * 1.6 + vRand * 40.0);
           totalEmissiveRadiance += uGlowColor * vGlow * uNight * uGlowStrength * pulse;
+          #ifdef PLANT_HEAD
           totalEmissiveRadiance += vec3(1.0, 0.86, 0.6) * vHover * 0.28;
+          #else
+          totalEmissiveRadiance += vec3(1.0, 0.86, 0.6) * vHover * 0.09;
+          #endif
         }`
       )
   }

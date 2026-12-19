@@ -16,6 +16,7 @@ export class PlantBuilder {
     this.axis = []
     this.close = []
     this.glow = []
+    this.tint = []
     this.idx = []
   }
   get count() {
@@ -29,6 +30,7 @@ export class PlantBuilder {
     this.axis.push(axis[0], axis[1], axis[2])
     this.close.push(close)
     this.glow.push(glow)
+    this.tint.push(1)
     return this.count - 1
   }
   /** Adds an (nu+1)×(nv+1) grid. fn(u, v) → { p:[x,y,z], c:[r,g,b] }, u,v ∈ [0,1]. */
@@ -67,6 +69,10 @@ export class PlantBuilder {
       if (meta.glow !== undefined) this.glow[i] = meta.glow
     }
   }
+  /** Per-vertex tint mask: 1 = takes the instance colour (petals), 0 = keeps its own (greens). */
+  setTint(start, value, end = this.count) {
+    for (let i = start; i < end; i++) this.tint[i] = value
+  }
   build() {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3))
@@ -75,6 +81,7 @@ export class PlantBuilder {
     g.setAttribute('aAxis', new THREE.Float32BufferAttribute(this.axis, 3))
     g.setAttribute('aClose', new THREE.Float32BufferAttribute(this.close, 1))
     g.setAttribute('aGlow', new THREE.Float32BufferAttribute(this.glow, 1))
+    g.setAttribute('aTint', new THREE.Float32BufferAttribute(this.tint, 1))
     g.setIndex(this.idx)
     g.computeVertexNormals()
     g.computeBoundingSphere()
@@ -127,6 +134,7 @@ export function addPetal(b, o) {
     glow = 0,
     color = () => [1, 1, 1],
     seed = 0,
+    tint = 1,
   } = o
   const start = b.count
   const steps = 24
@@ -161,11 +169,12 @@ export function addPetal(b, o) {
   // hinge metadata is set in petal space, then transformed with the petal
   b.setMeta(start, { hinge: [0, 0, 0], axis: [0, 0, 1], close, glow })
   b.transform(start, _m)
+  if (tint !== 1) b.setTint(start, tint)
   return start
 }
 
 /** A domed disc (flower centre). colorFn(r) with r ∈ [0,1] from centre to rim. */
-export function addDisk(b, { radius = 0.05, dome = 0.2, rings = 5, segs = 20, y = 0, color = () => [1, 1, 0], glow = 0 }) {
+export function addDisk(b, { radius = 0.05, dome = 0.2, rings = 5, segs = 20, y = 0, color = () => [1, 1, 0], glow = 0, tint = 0 }) {
   const start = b.count
   b.grid(rings, segs, (u, v) => {
     const r = u * radius
@@ -173,11 +182,12 @@ export function addDisk(b, { radius = 0.05, dome = 0.2, rings = 5, segs = 20, y 
     const h = y + dome * radius * (1 - u * u)
     return { p: [Math.cos(a) * r, h, -Math.sin(a) * r], c: color(u, a) }
   }, { glow })
+  b.setTint(start, tint)
   return start
 }
 
 /** A tube following spine(t) → [x,y,z], t ∈ [0,1]. */
-export function addTube(b, { spine, radius = (t) => 0.01, segments = 8, radial = 5, color = () => [0.2, 0.5, 0.2], glow = 0 }) {
+export function addTube(b, { spine, radius = (t) => 0.01, segments = 8, radial = 5, color = () => [0.2, 0.5, 0.2], glow = 0, tint = 0 }) {
   const start = b.count
   const pts = []
   for (let i = 0; i <= segments; i++) pts.push(new THREE.Vector3(...spine(i / segments)))
@@ -198,6 +208,7 @@ export function addTube(b, { spine, radius = (t) => 0.01, segments = 8, radial =
     const p = pts[i].clone().addScaledVector(nA, Math.cos(a) * r).addScaledVector(nB, Math.sin(a) * r)
     return { p: [p.x, p.y, p.z], c: color(u, v) }
   }, { glow })
+  b.setTint(start, tint)
   return start
 }
 
@@ -245,11 +256,13 @@ export function addLeaf(b, o) {
   })
   _m.makeRotationY(yaw).setPosition(at[0], at[1], at[2])
   b.transform(start, _m)
+  b.setTint(start, o.tint ?? 0)
   return start
 }
 
 /** Low-poly elongated bump (seed, bud, floret) pointing along `dir`. */
-export function addBump(b, { at, dir = [0, 1, 0], size = 0.004, height = 0.006, color = [0.3, 0.2, 0.1], tip = null, glow = 0, sides = 4, rot = 0 }) {
+export function addBump(b, { at, dir = [0, 1, 0], size = 0.004, height = 0.006, color = [0.3, 0.2, 0.1], tip = null, glow = 0, sides = 4, rot = 0, tint = 0 }) {
+  const start = b.count
   const d = new THREE.Vector3(...dir).normalize()
   const t1 = new THREE.Vector3(1, 0, 0)
   if (Math.abs(d.dot(t1)) > 0.9) t1.set(0, 0, 1)
@@ -264,4 +277,6 @@ export function addBump(b, { at, dir = [0, 1, 0], size = 0.004, height = 0.006, 
   const top = new THREE.Vector3(...at).addScaledVector(d, height)
   const ti = b.vertex([top.x, top.y, top.z], tip || color, { glow })
   for (let i = 0; i < sides; i++) b.tri(base[i], base[(i + 1) % sides], ti)
+  if (tint) b.setTint(start, tint)
+  return start
 }

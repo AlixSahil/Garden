@@ -22,7 +22,7 @@ export const FLOWER_INFO = {
   rose: {
     name: 'Garden Rose',
     latin: 'Rosa × hybrida',
-    description: 'Seventeen petals spiral around a hidden heart, each one set at the golden angle so no petal shades another completely.',
+    description: 'Twenty-two petals spiral around a hidden heart, each one set at the golden angle so no petal shades another completely.',
     meaning: 'Love · devotion',
   },
   peony: {
@@ -66,5 +66,47 @@ export const FLOWER_INFO = {
     latin: 'Cosmos bipinnatus',
     description: 'Silken pink blossoms on feathery stems, named from the Greek kosmos — harmony and order of the universe.',
     meaning: 'Harmony · joy',
+  },
+  poppy: {
+    name: 'Field Poppy',
+    latin: 'Papaver rhoeas',
+    description: 'Four tissue-thin petals, crumpled in the bud like silk in a fist, each marked at the heart with a dark blotch. A single flower lasts a day; the seed may wait a century in the soil.',
+    meaning: 'Remembrance · peaceful sleep',
+  },
+  cornflower: {
+    name: 'Cornflower',
+    latin: 'Centaurea cyanus',
+    description: 'What look like petals are trumpet-shaped florets with fringed mouths, a blue so pure it gave its name to a colour.',
+    meaning: 'Hope · delicacy · single blessedness',
+  },
+  iris: {
+    name: 'Bearded Iris',
+    latin: 'Iris germanica',
+    description: 'Three standards rise and three falls drop, each fall marked by a golden beard that leads bees to the nectar. Named for the Greek goddess who walked the rainbow.',
+    meaning: 'Wisdom · faith · a message',
+  },
+  dahlia: {
+    name: 'Ball Dahlia',
+    latin: 'Dahlia pinnata',
+    description: 'Seventy quilled petals curl inward in golden-angle spirals, building a perfect sphere that keeps flowering until the first frost.',
+    meaning: 'Grace under pressure · lasting commitment',
+  },
+  foxglove: {
+    name: 'Foxglove',
+    latin: 'Digitalis purpurea',
+    description: 'A tall spire of freckled bells, opening from the bottom up. The spots inside are runways that guide bumblebees deep into each flower.',
+    meaning: 'Intuition · a gentle warning',
+  },
+  bluebell: {
+    name: 'Bluebell',
+    latin: 'Hyacinthoides non-scripta',
+    description: 'Nodding bells hang along one side of an arching stem, so the whole stem bows. They spread slowly, sometimes taking years to carpet a wood.',
+    meaning: 'Humility · everlasting love',
+  },
+  forgetMeNot: {
+    name: 'Forget-me-not',
+    latin: 'Myosotis sylvatica',
+    description: 'Tiny sky-blue flowers with yellow eyes. Each opens pink and turns blue as it matures, so one cushion holds every stage at once.',
+    meaning: 'True love · remembrance',
   },
 }

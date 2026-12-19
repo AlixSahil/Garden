@@ -63,9 +63,12 @@ const TULIP_TINTS = [
   [0.86, 0.06, 0.09], [1.0, 0.72, 0.08], [0.98, 0.42, 0.62], [0.52, 0.18, 0.62], [1.0, 0.38, 0.06], [1, 0.96, 0.92],
 ]
 
+export const FULLNESS = 1.75
+
 export function buildLayout(density = 1) {
   const rng = new RNG('everbloom-layout')
-  const N = (n) => Math.max(4, Math.round(n * density))
+  // FULLNESS scales every bed and meadow at once — the garden should feel abundant
+  const N = (n) => Math.max(4, Math.round(n * density * FULLNESS))
   const L = {}
 
   // Roses — a walled-garden feeling of clustered beds
@@ -105,12 +108,12 @@ export function buildLayout(density = 1) {
   // Lavender — gently curving rows on the eastern slope
   {
     const pts = []
-    for (let row = 0; row < 11; row++) {
-      for (let i = 0; i < 26; i++) {
+    for (let row = 0; row < 14; row++) {
+      for (let i = 0; i < 36; i++) {
         if (rng.chance(1 - density * 0.95)) continue
-        const t = i / 25
-        const x = 13 + t * 22 + rng.range(-0.25, 0.25)
-        const z = -6 - row * 1.55 - Math.sin(t * 2.4) * 2.2 + rng.range(-0.2, 0.2)
+        const t = i / 35
+        const x = 13 + t * 22 + rng.range(-0.2, 0.2)
+        const z = -6 - row * 1.25 - Math.sin(t * 2.4) * 2.2 + rng.range(-0.15, 0.15)
         if (!canGrow(x, z)) continue
         pts.push([x, z])
       }
@@ -150,6 +153,85 @@ export function buildLayout(density = 1) {
     })
   }
 
+  // ── Meadow wildflowers: poppies and cornflowers drift together in noise-shaped swathes ──
+  L.poppy = toInstances(rng, meadowPoints(rng, N(900), { radius: 56, noise: (x, z) => nB(x + 40, z - 17), threshold: 0.22 }), {
+    scale: [0.85, 1.25], height: [0.38, 0.62], tilt: [0.05, 0.55], budChance: 0.25,
+    tints: [[[0.95, 0.07, 0.04], 6], [[1, 0.42, 0.06], 2], [[1, 0.52, 0.48], 1.4], [[1, 0.97, 0.94], 0.8], [[0.72, 0.03, 0.12], 1]],
+  })
+  L.cornflower = toInstances(rng, meadowPoints(rng, N(800), { radius: 56, noise: (x, z) => nB(x + 40, z - 17) * 0.6 + nA(x - 9, z + 31) * 0.4, threshold: 0.18 }), {
+    scale: [0.9, 1.25], height: [0.36, 0.56], tilt: [0.05, 0.5], budChance: 0.25,
+    tints: [[[0.2, 0.38, 1.0], 6], [[0.5, 0.3, 0.88], 1.2], [[1, 0.55, 0.74], 1], [[0.98, 0.98, 1], 0.6]],
+  })
+
+  // Irises stand along the lake shore
+  {
+    const pts = []
+    let guard = 0
+    while (pts.length < N(240) && guard++ < 60000) {
+      const a = rng.random() * Math.PI * 2
+      const x = 31 + Math.cos(a) * rng.range(12, 26)
+      const z = 13 + Math.sin(a) * rng.range(8, 18)
+      const ld = lakeDist(x, z)
+      if (ld < 1.12 || ld > 1.55 + rng.random() * 0.3) continue
+      if (nA(x / 6, z / 6) < -0.2) continue
+      if (!canGrow(x, z, undefined, 1.1)) continue
+      pts.push([x, z])
+    }
+    L.iris = toInstances(rng, pts, {
+      scale: [0.9, 1.25], height: [0.55, 0.78], tilt: [0.02, 0.25], budChance: 0.3,
+      tints: [[[0.45, 0.3, 0.95], 5], [[0.28, 0.16, 0.7], 2], [[0.82, 0.72, 1], 1.5], [[1, 1, 1], 0.7], [[1, 0.8, 0.3], 0.6]],
+    })
+  }
+
+  // Dahlia beds frame the path near the grove
+  {
+    const pts = []
+    for (const [cx, cz] of [[-4.5, 17], [9.5, 6.5], [-15, 7.5], [4, 34], [-9, 41]]) pts.push(...clusterPoints(rng, cx, cz, rng.range(1.8, 2.6), N(36)))
+    L.dahlia = toInstances(rng, pts, {
+      scale: [0.9, 1.25], height: [0.6, 0.9], tilt: [0.15, 0.6], budChance: 0.3,
+      tints: [[[0.95, 0.2, 0.55], 3], [[1, 0.45, 0.32], 2], [[0.55, 0.04, 0.16], 1.5], [[1, 0.9, 0.38], 1.5], [[1, 0.76, 0.82], 1.5]],
+    })
+  }
+
+  // Foxgloves and bluebells gather at the woodland edges
+  {
+    const fox = []
+    for (const [cx, cz] of [[-27, 20], [-21, 31], [23, 33], [-29, -3], [-31, 9], [18, -27]]) fox.push(...clusterPoints(rng, cx, cz, rng.range(2.4, 3.6), N(26)))
+    L.foxglove = toInstances(rng, fox, {
+      scale: [0.85, 1.25], height: [0.9, 1.35], tilt: [0, 0], budChance: 0,
+      tints: [[[0.92, 0.45, 0.74], 4], [[0.74, 0.44, 0.88], 2], [[1, 0.96, 0.94], 1.4], [[1, 0.74, 0.62], 1]],
+    })
+    const blue = []
+    for (const [cx, cz] of [[-24, 26], [-30, 14], [-25, -6], [26, 38], [-16, 34], [21, -24], [-2, 47]]) blue.push(...clusterPoints(rng, cx, cz, rng.range(3, 5), N(52)))
+    L.bluebell = toInstances(rng, blue, {
+      scale: [0.85, 1.3], height: [0.28, 0.4], tilt: [0, 0], budChance: 0,
+      tints: [[[0.32, 0.4, 1.0], 6], [[0.55, 0.36, 0.95], 1.4], [[1, 1, 1], 0.7], [[1, 0.7, 0.85], 0.6]],
+    })
+  }
+
+  // Forget-me-nots soften the path edges and the lake bank
+  {
+    const pts = []
+    let guard = 0
+    while (pts.length < N(300) && guard++ < 60000) {
+      const x = rng.range(-16, 44)
+      const z = rng.range(-16, 58)
+      const d = pathDist(x, z)
+      const ld = lakeDist(x, z)
+      const nearPath = d > 1.5 && d < 3.4 && x < 12
+      const nearLake = ld > 1.1 && ld < 1.4
+      if (!nearPath && !nearLake) continue
+      if (inField(x, z, 1)) continue
+      if (nA(x / 5 + 3, z / 5) < -0.1) continue
+      if (!canGrow(x, z, 1.5)) continue
+      pts.push([x, z])
+    }
+    L.forgetMeNot = toInstances(rng, pts, {
+      scale: [1.1, 1.6], height: [0.18, 0.26], tilt: [0, 0], budChance: 0,
+      tints: [[[0.42, 0.66, 1.0], 6], [[1, 0.74, 0.86], 1], [[0.98, 0.98, 1], 0.6]],
+    })
+  }
+
   // ── Sunflowers ──
   // Hero giants near the camera
   const heroSpots = [
@@ -169,7 +251,7 @@ export function buildLayout(density = 1) {
   {
     const f = SUNFLOWER_FIELD
     const pts = []
-    const spacing = 1.05 / Math.sqrt(density)
+    const spacing = 0.88 / Math.sqrt(density)
     for (let z = f.z0; z < f.z1; z += spacing * 1.15) {
       for (let x = f.x0; x < f.x1; x += spacing) {
         const jx = x + rng.range(-0.38, 0.38) * spacing + Math.sin(z * 0.15) * 1.2

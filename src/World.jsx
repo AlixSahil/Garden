@@ -20,6 +20,7 @@ import Fireflies from './components/Particles/Fireflies'
 import EnvironmentController from './components/Lighting/EnvironmentController'
 import CameraDirector from './components/Camera/CameraDirector'
 import PostFX from './components/Effects/PostFX'
+import PhotoCapture from './components/Effects/PhotoCapture'
 import AwakeningScene from './scenes/AwakeningScene'
 import { LightShafts } from './scenes/GoldenGardenScene'
 
@@ -73,6 +74,7 @@ export default function World() {
       <Birds />
       <Fireflies count={quality.fireflies} />
       <PostFX quality={quality} />
+      <PhotoCapture />
       <ReadySignal />
     </>
   )

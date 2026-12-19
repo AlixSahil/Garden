@@ -76,7 +76,7 @@ export default function PlantSpecies({ spec, items, interactive = true, shadows 
       const neck = (spec.neck || 0) * it.scale
       const yaw = it.yaw + (spec.sunTrack ? spec.sunYaw ?? 0.4 : 0)
       heads[i * 3] = it.x + Math.sin(yaw) * neck
-      heads[i * 3 + 1] = it.y + it.height * it.scale
+      heads[i * 3 + 1] = it.y + it.height * it.scale * (spec.pickAt ?? 1)
       heads[i * 3 + 2] = it.z + Math.cos(yaw) * neck
       radius[i] = spec.pickRadius * it.scale
     })

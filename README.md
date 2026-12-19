@@ -29,11 +29,19 @@ the settings menu in the dock.
 
 **Explore mode**: wander the garden path at your own pace.
 
-- **Scroll / ↑↓ / touch-drag**: walk along the path
+- **Scroll / hold W S or ↑↓ / touch-drag**: walk along the path, with momentum so the camera glides
 - **Mouse**: the view leans gently toward the cursor, and nearby plants bend away from it
-- **Drag / ←→**: look around
+- **Drag (with a little fling inertia) / hold A D or ←→**: look around
 - **Click a flower**: the camera flies in and a botanical card appears. **Esc** or scroll returns you to the path.
-- **Day / Sunset / Night** toggles, sound and fullscreen are in the dock
+  **Find a new flower** on the card takes you to a species you haven't met yet.
+- **Herbarium (B)**: all 18 species. The ones you have met are saved between visits; click any
+  entry to be guided to the nearest one.
+- **Sky**: Day / Sunset / Night presets (1 2 3), or drag the sky slider for any moment in between
+- **Photo (C)**: saves the current frame as a signed JPEG
+- **H** hides the interface, **?** lists every shortcut, **M** sound, **F** fullscreen, **E** switch mode
+
+If the frame rate stays low, the garden steps down one quality preset by itself (never during the
+film, and never after you choose a preset yourself).
 
 ## How it's made
 
@@ -43,9 +51,11 @@ the settings menu in the dock.
   depth material keeps shadows in sync with the animated geometry.
 - **Procedural botany** (`src/components/Sunflowers`, `src/components/Flowers`): sunflowers come in three
   levels of detail. Hero heads carry about 1,400 seeds in a Fibonacci (golden-angle) spiral, two rings
-  of curved, twisted ray petals, green bracts that wrap the bud, and veined heart-shaped leaves. Eight
-  more species (rose, peony, tulip, lavender, daisy, marigold, wind-flower, pink cosmos) each have their
-  own geometry.
+  of curved, twisted ray petals, green bracts that wrap the bud, and veined heart-shaped leaves. Fifteen
+  more species each have their own geometry: rose, peony, tulip, lavender, daisy, marigold, wind-flower,
+  pink cosmos, field poppy, cornflower, bearded iris, ball dahlia, foxglove, bluebell and forget-me-not.
+  A per-vertex tint mask means only petals take an instance's colour, while stems, sepals and leaves
+  stay green.
 - **Instancing everywhere**: one draw call per species part. Grass is split into tiles so the camera
   frustum can cull them, and each tile is thinned with distance (distance-based LOD).
 - **One sky model** (`src/shaders/sky.glsl`): gradient, sun, belt of Venus, clouds, stars, Milky Way

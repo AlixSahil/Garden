@@ -30,8 +30,10 @@ export default function EnvironmentController({ shadows, shadowMapSize }) {
     // in explore mode the visitor's day/sunset/night choice is eased toward continuously
     const g = useGarden.getState()
     if (g.mode === 'explore' || g.stage === 'intro') {
-      const target = g.stage === 'intro' ? 0.93 : TOD_PRESETS[g.timeOfDay] ?? 0.24
-      live.tod = THREE.MathUtils.damp(live.tod, target, 0.55, Math.min(dt, 0.1))
+      const target = g.stage === 'intro' ? 0.93 : typeof g.timeOfDay === 'number' ? g.timeOfDay : TOD_PRESETS[g.timeOfDay] ?? 0.24
+      // the slider is followed closely; presets glide slowly like a real sky
+      const rate = typeof g.timeOfDay === 'number' ? 3.2 : 0.55
+      live.tod = THREE.MathUtils.damp(live.tod, target, rate, Math.min(dt, 0.1))
     }
     const tod = live.tod
     const reveal = live.reveal

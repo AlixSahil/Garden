@@ -1,6 +1,23 @@
 import { create } from 'zustand'
 import { detectQuality, prefersReducedMotion } from '../utils/performance'
 
+const STORE_KEY = 'everbloom:herbarium'
+const loadDiscovered = () => {
+  try {
+    return JSON.parse(localStorage.getItem(STORE_KEY) || '[]')
+  } catch {
+    return []
+  }
+}
+const saveDiscovered = (list) => {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(list))
+  } catch {
+    /* private mode: discoveries just aren't remembered */
+  }
+}
+let toastId = 0
+
 /**
  * React-facing application state. Only low-frequency changes live here
  * (mode switches, selections, chapter changes) — never per-frame values.
@@ -12,13 +29,18 @@ export const useGarden = create((set, get) => ({
   sound: true,
   quality: detectQuality(),
   reducedMotion: prefersReducedMotion(),
-  timeOfDay: 'day', // explore-mode target: 'day' | 'sunset' | 'night'
+  timeOfDay: 'day', // explore-mode target: 'day' | 'sunset' | 'night' | number 0..1 (slider)
   chapter: -1,
   cinematicDone: false,
   replayToken: 0,
   selected: null, // { key, species, position:[x,y,z], normal:[x,y,z], scale }
   hovered: null, // species key under the cursor
   uiIdle: false,
+  uiHidden: false, // H: hide every overlay for a clean view
+  panel: null, // 'herbarium' | 'help' | null
+  discovered: loadDiscovered(), // info keys the visitor has met
+  toast: null, // { id, title, text }
+  autoQuality: true, // false once the visitor picks a preset themselves
 
   set: (partial) => set(partial),
   enter: () => set({ stage: 'experience', mode: 'cinematic', cinematicDone: false, chapter: 0 }),
@@ -27,7 +49,18 @@ export const useGarden = create((set, get) => ({
     set({ mode, selected: null, hovered: null, cinematicDone: false, ...(mode === 'cinematic' ? { replayToken: get().replayToken + 1, chapter: 0 } : {}) })
   },
   replay: () => set({ mode: 'cinematic', selected: null, cinematicDone: false, chapter: 0, replayToken: get().replayToken + 1 }),
-  select: (selected) => set({ selected }),
+  select: (selected) => {
+    set({ selected })
+    const key = selected?.infoKey
+    if (key && !get().discovered.includes(key)) {
+      const discovered = [...get().discovered, key]
+      saveDiscovered(discovered)
+      set({ discovered })
+      get().notify('Added to your herbarium', selected.info?.name)
+    }
+  },
+  notify: (title, text) => set({ toast: { id: ++toastId, title, text } }),
+  resetHerbarium: () => (saveDiscovered([]), set({ discovered: [] })),
 }))
 
 /**

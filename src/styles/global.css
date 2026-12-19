@@ -108,6 +108,11 @@ button { font: inherit; color: inherit; }
 .flowercard__latin { font-family: var(--serif); font-style: italic; font-size: 17px; color: var(--ink-faint); margin: 6px 0 18px; }
 .flowercard__desc { font-size: 13.5px; line-height: 1.75; color: var(--ink-soft); margin: 0 0 18px; }
 .flowercard__meaning { font-family: var(--serif); font-size: 16px; font-style: italic; color: #f7dca8; margin: 0 0 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+.flowercard__swatch { position: absolute; top: 30px; right: 58px; width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 14px 2px rgba(255, 255, 255, 0.15); }
+.flowercard__actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.flowercard__next { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(242, 196, 109, 0.4); background: rgba(242, 196, 109, 0.1); color: #fff2d6; font-size: 12px; cursor: pointer; transition: all 0.3s var(--ease); }
+.flowercard__next:hover { background: rgba(242, 196, 109, 0.2); }
+.flowercard__count { margin: 16px 0 0; font-size: 11px; color: var(--ink-faint); letter-spacing: 0.04em; }
 .flowercard__back { background: none; border: 0; padding: 0; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-faint); cursor: pointer; }
 .flowercard__back:hover { color: var(--ink); }
 
@@ -115,8 +120,62 @@ button { font: inherit; color: inherit; }
 .hint { position: absolute; z-index: 9; left: 50%; bottom: 96px; transform: translate(-50%, 8px); display: flex; gap: 10px; align-items: center; padding: 10px 18px; border-radius: 999px;
   background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(14px); font-size: 12px; letter-spacing: 0.06em; color: var(--ink-soft); opacity: 0; pointer-events: none; transition: all 1.2s var(--ease); white-space: nowrap; }
 .hint.is-visible { opacity: 1; transform: translate(-50%, 0); }
-.hoverlabel { position: absolute; z-index: 9; left: 50%; top: 32px; transform: translateX(-50%); font-family: var(--serif); font-size: 22px; font-style: italic; color: var(--ink); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.6); opacity: 0; transition: opacity 0.5s var(--ease); pointer-events: none; }
+.hoverlabel { position: absolute; z-index: 9; left: 0; top: 0; display: flex; align-items: baseline; gap: 9px; padding: 8px 14px 9px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); white-space: nowrap; opacity: 0; transition: opacity 0.35s var(--ease); pointer-events: none; will-change: transform; }
 .hoverlabel.is-visible { opacity: 1; }
+.hoverlabel__dot { width: 8px; height: 8px; border-radius: 50%; align-self: center; box-shadow: 0 0 10px currentColor; }
+.hoverlabel__name { font-family: var(--serif); font-size: 19px; color: var(--ink); }
+.hoverlabel__latin { font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--ink-faint); }
+
+/* ── Sky slider, badges, menu link ─────────────────── */
+.hud__slider { -webkit-appearance: none; appearance: none; width: 96px; height: 4px; margin: 0 8px 0 6px; align-self: center; border-radius: 99px; cursor: pointer;
+  background: linear-gradient(90deg, #bfe2ff 0%, #ffd98a 32%, #ff9a6b 52%, #6a5aa8 74%, #141a3a 100%); }
+.hud__slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff6e4; box-shadow: 0 0 0 3px rgba(242, 196, 109, 0.35), 0 2px 8px rgba(0, 0, 0, 0.4); }
+.hud__slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff6e4; box-shadow: 0 0 0 3px rgba(242, 196, 109, 0.35); }
+.hud__btn--count { position: relative; }
+.hud__badge { position: absolute; top: 2px; right: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: var(--gold); color: #2a1d08; font-size: 9.5px; font-weight: 700; line-height: 16px; text-align: center; }
+.hud__menulink { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 0; border: 0; background: none; color: var(--ink-soft); font-size: 12px; cursor: pointer; }
+.hud__menulink:hover { color: var(--ink); }
+.hud.is-idle .hud__dock, .hud.is-idle .hud__progress { pointer-events: none; }
+
+/* ── Herbarium ─────────────────────────────────────── */
+.herbarium { position: absolute; z-index: 12; top: 24px; bottom: 100px; left: 24px; width: min(330px, calc(100vw - 40px)); display: flex; flex-direction: column; padding: 24px 18px 14px 24px; border-radius: 24px;
+  background: var(--glass-strong); border: 1px solid var(--line); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  opacity: 0; transform: translateX(-16px); pointer-events: none; transition: opacity 0.5s var(--ease), transform 0.6s var(--ease); }
+.herbarium.is-open { opacity: 1; transform: none; pointer-events: auto; }
+.herbarium__head { position: relative; padding-right: 40px; }
+.herbarium__head .flowercard__close { top: -4px; right: 0; }
+.herbarium__title { font-family: var(--serif); font-weight: 400; font-size: 30px; margin: 0; }
+.herbarium__title span { font-size: 17px; font-style: italic; color: var(--ink-faint); }
+.herbarium__bar { height: 3px; margin: 14px 0 12px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.herbarium__bar div { height: 100%; background: linear-gradient(90deg, var(--gold-deep), var(--gold)); transform-origin: left; transition: transform 0.8s var(--ease); }
+.herbarium__list { list-style: none; margin: 0; padding: 0 6px 0 0; overflow-y: auto; flex: 1; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.15) transparent; }
+.herbarium__item { width: 100%; display: flex; align-items: center; gap: 12px; padding: 9px 10px; border: 0; border-radius: 12px; background: transparent; color: var(--ink-faint); text-align: left; cursor: pointer; transition: background 0.3s var(--ease); }
+.herbarium__item:hover { background: rgba(255, 255, 255, 0.06); color: var(--ink-soft); }
+.herbarium__item.is-known { color: var(--ink-soft); }
+.herbarium__dot { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid; }
+.herbarium__text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.herbarium__name { font-family: var(--serif); font-size: 17px; color: var(--ink); }
+.herbarium__item:not(.is-known) .herbarium__name { color: var(--ink-faint); font-style: italic; }
+.herbarium__latin { font-size: 11px; color: var(--ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Toast, help, flash ────────────────────────────── */
+.toast { position: absolute; z-index: 13; left: 50%; top: 28px; display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 999px; background: var(--glass-strong); border: 1px solid rgba(242, 196, 109, 0.3);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); color: var(--gold); white-space: nowrap; opacity: 0; transform: translate(-50%, -10px); transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); pointer-events: none; }
+.toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.toast__title { font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; }
+.toast__text { font-family: var(--serif); font-size: 17px; font-style: italic; color: var(--ink); }
+.helpsheet { position: absolute; inset: 0; z-index: 14; display: grid; place-items: center; background: rgba(3, 3, 10, 0.45); backdrop-filter: blur(4px); animation: fadein 0.35s var(--ease); }
+.helpsheet__card { position: relative; width: min(440px, calc(100vw - 40px)); padding: 30px; border-radius: 24px; background: var(--glass-strong); border: 1px solid var(--line); backdrop-filter: blur(22px); animation: rise 0.45s var(--ease); }
+.helpsheet__list { margin: 18px 0 0; display: grid; gap: 2px; }
+.helpsheet__list div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid rgba(255, 236, 205, 0.07); }
+.helpsheet__list dt { font-size: 12px; color: var(--gold); letter-spacing: 0.04em; }
+.helpsheet__list dd { margin: 0; font-size: 13px; color: var(--ink-soft); text-align: right; }
+.hiddennote { position: absolute; z-index: 9; left: 50%; bottom: 30px; transform: translateX(-50%); font-size: 12px; letter-spacing: 0.08em; color: var(--ink-faint); opacity: 0; transition: opacity 0.8s var(--ease); pointer-events: none; }
+.hiddennote.is-visible { opacity: 1; }
+.flash { position: absolute; inset: 0; z-index: 16; background: #fff8ec; opacity: 0; pointer-events: none; }
+.flash.is-on { animation: flash 0.7s ease-out; }
+@keyframes flash { 0% { opacity: 0.55; } 100% { opacity: 0; } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 
 /* ── Fade curtain ──────────────────────────────────── */
 .curtain { position: absolute; inset: 0; z-index: 15; background: #030308; pointer-events: none; opacity: 0; transition: opacity 0.9s var(--ease); }
@@ -133,6 +192,9 @@ button { font: inherit; color: inherit; }
   .flowercard { top: auto; bottom: 86px; right: 50%; transform: translate(50%, 20px); padding: 22px; }
   .flowercard.is-open { transform: translate(50%, 0); }
   .flowercard__name { font-size: 28px; }
+  .hud__slider { width: 64px; }
+  .herbarium { top: 16px; left: 16px; bottom: 80px; }
+  .hoverlabel__latin { display: none; }
   .hint { white-space: normal; width: calc(100vw - 40px); text-align: center; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
