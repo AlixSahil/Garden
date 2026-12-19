@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Volume2, VolumeX, Maximize, Minimize, RotateCcw, Sun, Sunset, Moon, SlidersHorizontal, Film, Compass, BookOpen, Camera, Keyboard } from 'lucide-react'
+import { Volume2, VolumeX, Maximize, Minimize, RotateCcw, Sun, Sunset, Moon, SlidersHorizontal, Film, Compass, BookOpen, Camera, Keyboard, Music, X } from 'lucide-react'
 import { useGarden, live } from '../../store/gardenStore'
 import { DURATION } from '../../animation/cameraDirector'
 import { TOD_PRESETS } from '../../animation/environment'
 import { QUALITY } from '../../utils/performance'
 import { FLOWER_INFO } from '../Flowers/flowerInfo'
 import { requestPhoto } from '../Effects/PhotoCapture'
+import { audio } from '../Audio/audioEngine'
 
 export const SPECIES_TOTAL = Object.keys(FLOWER_INFO).length
 
@@ -78,6 +79,46 @@ function SkySlider() {
       aria-label="Time of day"
       onInput={(e) => set({ timeOfDay: parseFloat(e.target.value) })}
     />
+  )
+}
+
+/** Settings section: play a song of your own under the garden (stays on this device). */
+function MusicPicker() {
+  const name = useGarden((s) => s.musicName)
+  const set = useGarden((s) => s.set)
+  const input = useRef()
+  const urlRef = useRef(null)
+  const choose = (e) => {
+    const f = e.target.files?.[0]
+    if (!f) return
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current)
+    urlRef.current = URL.createObjectURL(f)
+    audio.setMusic(urlRef.current)
+    set({ musicName: f.name.replace(/\.[^.]+$/, ''), sound: true })
+    e.target.value = ''
+  }
+  const clear = () => {
+    audio.setMusic(null)
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current)
+    urlRef.current = null
+    set({ musicName: null })
+  }
+  return (
+    <>
+      <p className="hud__menulabel">Music</p>
+      <div className="hud__music">
+        <button className="hud__musicpick" onClick={() => input.current?.click()} title="Play an audio file from this device under the garden">
+          <Music size={14} strokeWidth={1.6} />
+          <span>{name || 'Choose a song…'}</span>
+        </button>
+        {name && (
+          <button className="hud__musicclear" onClick={clear} aria-label="Remove song">
+            <X size={13} strokeWidth={1.6} />
+          </button>
+        )}
+      </div>
+      <input ref={input} type="file" accept="audio/*" hidden onChange={choose} />
+    </>
   )
 }
 
@@ -197,9 +238,12 @@ export default function HUD({ onReplay, onMode }) {
         <IconButton label={sound ? 'Mute sound' : 'Unmute sound'} onClick={() => set({ sound: !sound })}>
           {sound ? <Volume2 size={17} strokeWidth={1.6} /> : <VolumeX size={17} strokeWidth={1.6} />}
         </IconButton>
-        <IconButton label={fs ? 'Exit fullscreen' : 'Fullscreen'} onClick={toggleFs}>
-          {fs ? <Minimize size={17} strokeWidth={1.6} /> : <Maximize size={17} strokeWidth={1.6} />}
-        </IconButton>
+        {/* iPhone Safari has no Fullscreen API: don't offer a button that does nothing */}
+        {document.fullscreenEnabled && (
+          <IconButton label={fs ? 'Exit fullscreen' : 'Fullscreen'} onClick={toggleFs}>
+            {fs ? <Minimize size={17} strokeWidth={1.6} /> : <Maximize size={17} strokeWidth={1.6} />}
+          </IconButton>
+        )}
         <div className="hud__menuwrap">
           <IconButton label="Settings" active={menu} onClick={() => setMenu(!menu)}>
             <SlidersHorizontal size={17} strokeWidth={1.6} />
@@ -214,6 +258,7 @@ export default function HUD({ onReplay, onMode }) {
                   </button>
                 ))}
               </div>
+              <MusicPicker />
               <label className="hud__toggle">
                 <input type="checkbox" checked={reduced} onChange={(e) => set({ reducedMotion: e.target.checked })} />
                 <span>Reduced motion</span>

@@ -137,6 +137,12 @@ button { font: inherit; color: inherit; }
 .hud__menulink:hover { color: var(--ink); }
 .hud.is-idle .hud__dock, .hud.is-idle .hud__progress { pointer-events: none; }
 
+.hud__music { display: flex; gap: 6px; margin-bottom: 14px; }
+.hud__musicpick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--ink-soft); font-size: 12px; cursor: pointer; }
+.hud__musicpick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud__musicpick:hover { color: var(--ink); border-color: rgba(242, 196, 109, 0.4); }
+.hud__musicclear { flex: none; width: 32px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--ink-faint); display: grid; place-items: center; cursor: pointer; }
+
 /* ── Herbarium ─────────────────────────────────────── */
 .herbarium { position: absolute; z-index: 12; top: 24px; bottom: 100px; left: 24px; width: min(330px, calc(100vw - 40px)); display: flex; flex-direction: column; padding: 24px 18px 14px 24px; border-radius: 24px;
   background: var(--glass-strong); border: 1px solid var(--line); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
@@ -184,18 +190,27 @@ button { font: inherit; color: inherit; }
 @media (max-width: 720px) {
   .hud__brand { top: 18px; left: 18px; }
   .hud__mark { font-size: 16px; }
+  /* The dock sits above the bottom-right host badge (e.g. "Powered by Netlify") and the iOS home
+     indicator, and wraps onto two rows so it never runs off narrow screens. */
+  :root { --dock-bottom: calc(68px + env(safe-area-inset-bottom, 0px)); --above-dock: calc(var(--dock-bottom) + 112px); }
   .hud__segbtn span { display: none; }
   .hud__segbtn { padding: 9px 11px; }
-  .hud__dock { bottom: 16px; gap: 0; }
-  .hud__btn { width: 34px; height: 34px; }
-  .chapter { left: 20px; bottom: 84px; }
-  .flowercard { top: auto; bottom: 86px; right: 50%; transform: translate(50%, 20px); padding: 22px; }
+  .hud__dock { bottom: var(--dock-bottom); gap: 2px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100vw - 24px); border-radius: 24px; padding: 6px 8px; }
+  .hud__divider { display: none; }
+  .hud__tod { order: -1; flex-basis: 100%; justify-content: center; align-items: center; padding-bottom: 4px; margin-bottom: 2px; border-bottom: 1px solid var(--line); }
+  .hud__btn { width: 36px; height: 36px; }
+  .hud__slider { width: 110px; height: 6px; }
+  .hud__menu { bottom: 98px; right: -8px; }
+  .chapter { left: 20px; bottom: var(--above-dock); }
+  .endcard { bottom: var(--above-dock); width: calc(100vw - 40px); }
+  .flowercard { top: auto; bottom: var(--above-dock); right: 50%; transform: translate(50%, 20px); padding: 22px; max-height: calc(100dvh - var(--above-dock) - 70px); overflow-y: auto; }
   .flowercard.is-open { transform: translate(50%, 0); }
   .flowercard__name { font-size: 28px; }
-  .hud__slider { width: 64px; }
-  .herbarium { top: 16px; left: 16px; bottom: 80px; }
+  .herbarium { top: 16px; left: 12px; right: 12px; width: auto; bottom: var(--above-dock); }
   .hoverlabel__latin { display: none; }
-  .hint { white-space: normal; width: calc(100vw - 40px); text-align: center; justify-content: center; }
+  .hint { white-space: normal; width: calc(100vw - 40px); text-align: center; justify-content: center; bottom: var(--above-dock); }
+  .hiddennote { bottom: var(--dock-bottom); }
+  .hud__progress { bottom: env(safe-area-inset-bottom, 0px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .intro__enter:not(:disabled) span::before { animation: none; }

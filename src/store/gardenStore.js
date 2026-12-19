@@ -40,6 +40,7 @@ export const useGarden = create((set, get) => ({
   panel: null, // 'herbarium' | 'help' | null
   discovered: loadDiscovered(), // info keys the visitor has met
   toast: null, // { id, title, text }
+  musicName: null, // name of the background song, if one is loaded
   autoQuality: true, // false once the visitor picks a preset themselves
 
   set: (partial) => set(partial),

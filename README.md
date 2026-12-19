@@ -40,6 +40,10 @@ the settings menu in the dock.
 - **Photo (C)**: saves the current frame as a signed JPEG
 - **H** hides the interface, **?** lists every shortcut, **M** sound, **F** fullscreen, **E** switch mode
 
+**Music**: in Settings → Music, choose any song from your device to loop under the garden (it
+stays on your device). The site owner can also ship a default soundtrack by adding
+`public/music/background.mp3`; only use music you have the rights to publish.
+
 If the frame rate stays low, the garden steps down one quality preset by itself (never during the
 film, and never after you choose a preset yourself).
 

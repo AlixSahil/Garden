@@ -16,6 +16,30 @@ export default function AudioController() {
   }, [sound, stage])
 
   useEffect(() => on('cue', (name) => audio.cue(name)), [])
+
+  // site-owner music: if public/music/background.mp3 (or .m4a/.ogg) is deployed, it plays by default.
+  // The content-type check matters: SPA hosts answer missing files with index.html.
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      for (const name of ['background.mp3', 'background.m4a', 'background.ogg']) {
+        try {
+          const r = await fetch(`/music/${name}`, { method: 'HEAD' })
+          if (cancelled) return
+          if (r.ok && /^audio\//.test(r.headers.get('content-type') || '')) {
+            if (!useGarden.getState().musicName) {
+              audio.setMusic(`/music/${name}`)
+              useGarden.getState().set({ musicName: 'Garden soundtrack' })
+            }
+            return
+          }
+        } catch {
+          /* offline or blocked: ambience only */
+        }
+      }
+    })()
+    return () => (cancelled = true)
+  }, [])
   useEffect(() => {
     if (selected) audio.cue('select')
   }, [selected])
@@ -26,6 +50,7 @@ export default function AudioController() {
       audio.setEnvironment(Math.max(0, 1 - night * 1.4) * live.reveal, night)
     }, 250)
     const vis = () => {
+      audio.pauseForHidden(document.hidden)
       if (!audio.ctx) return
       if (document.hidden) audio.ctx.suspend()
       else if (useGarden.getState().sound) audio.ctx.resume()

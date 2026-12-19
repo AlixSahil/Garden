@@ -20,6 +20,10 @@ class AudioEngine {
     this.day = 1
     this.night = 0
     this.chordIndex = 0
+    // optional background music the visitor or site owner supplies (never bundled with the app)
+    this.music = null // HTMLAudioElement
+    this.musicUrl = null
+    this.musicVolume = 0.85
   }
 
   start() {
@@ -48,7 +52,8 @@ class AudioEngine {
     this.buildWind()
     this.buildPad()
     this.buildCrickets()
-    this.master.gain.setTargetAtTime(this.muted ? 0 : 0.9, ctx.currentTime, 1.5)
+    this.master.gain.setTargetAtTime(this.ambienceLevel(), ctx.currentTime, 1.5)
+    if (this.musicUrl) this.playMusic()
     this.timer = setInterval(() => this.tick(), 120)
     this.nextChord = ctx.currentTime + 0.2
     this.nextBird = ctx.currentTime + 2
@@ -314,10 +319,63 @@ class AudioEngine {
     }
   }
 
+  /** The synthesised ambience steps back (but stays) when a song is playing. */
+  ambienceLevel() {
+    if (this.muted) return 0
+    return this.musicUrl ? 0.38 : 0.9
+  }
+
   setMuted(m) {
     this.muted = m
+    if (this.music) {
+      if (m) this.music.pause()
+      else if (this.started) this.music.play().catch(() => {})
+    }
     if (!this.ctx) return
-    this.master.gain.setTargetAtTime(m ? 0 : 0.9, this.ctx.currentTime, 0.4)
+    this.master.gain.setTargetAtTime(this.ambienceLevel(), this.ctx.currentTime, 0.4)
+  }
+
+  /** Loops a song under the garden. Pass null to remove it. */
+  setMusic(url) {
+    if (this.music) {
+      this.music.pause()
+      this.music.removeAttribute('src')
+      this.music.load()
+    }
+    this.musicUrl = url
+    if (url) {
+      if (!this.music) {
+        this.music = new Audio()
+        this.music.loop = true
+        this.music.preload = 'auto'
+      }
+      this.music.src = url
+      this.music.volume = this.musicVolume
+      if (this.started && !this.muted) this.playMusic()
+    }
+    if (this.ctx) this.master.gain.setTargetAtTime(this.ambienceLevel(), this.ctx.currentTime, 0.8)
+  }
+
+  playMusic() {
+    if (!this.music || this.muted) return
+    // a gentle fade-in instead of the song starting at full volume
+    this.music.volume = 0
+    const p = this.music.play()
+    p?.catch(() => {})
+    const target = this.musicVolume
+    const t0 = performance.now()
+    clearInterval(this.musicFade)
+    this.musicFade = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / 3500)
+      if (this.music) this.music.volume = target * k * k
+      if (k >= 1) clearInterval(this.musicFade)
+    }, 50)
+  }
+
+  pauseForHidden(hidden) {
+    if (!this.music || !this.musicUrl) return
+    if (hidden) this.music.pause()
+    else if (this.started && !this.muted) this.music.play().catch(() => {})
   }
 }
 

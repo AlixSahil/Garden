@@ -80,6 +80,7 @@ export default function CameraDirector() {
       vel: 0, // path velocity (momentum scrolling)
       yawVel: 0, // drag inertia
       keys: new Set(),
+      refAspect: 16 / 9,
       lastMove: null,
     }),
     []
@@ -338,6 +339,16 @@ export default function CameraDirector() {
     st.pos.copy(desiredPos)
     st.look.copy(desiredLook)
     st.fov = fov
+
+    // Portrait screens: the film is composed for 16:9, so keep that horizontal view by widening the
+    // vertical field of view (capped). Explore mode keeps a gentler reference. Eased, so switching
+    // modes never snaps the lens.
+    const wantRef = g.stage === 'intro' || g.mode === 'cinematic' ? 16 / 9 : 1.15
+    st.refAspect = damp(st.refAspect, wantRef, 1.5, dt)
+    if (camera.aspect < st.refAspect) {
+      const half = Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) * st.refAspect)
+      fov = Math.min(92, THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(half) / camera.aspect)))
+    }
 
     camera.position.copy(st.pos)
     camera.lookAt(st.look)
