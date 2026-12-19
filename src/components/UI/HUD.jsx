@@ -7,6 +7,7 @@ import { QUALITY } from '../../utils/performance'
 import { FLOWER_INFO } from '../Flowers/flowerInfo'
 import { requestPhoto } from '../Effects/PhotoCapture'
 import { audio } from '../Audio/audioEngine'
+import { saveSong, clearSong } from '../Audio/musicStore'
 
 export const SPECIES_TOTAL = Object.keys(FLOWER_INFO).length
 
@@ -94,7 +95,9 @@ function MusicPicker() {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current)
     urlRef.current = URL.createObjectURL(f)
     audio.setMusic(urlRef.current)
-    set({ musicName: f.name.replace(/\.[^.]+$/, ''), sound: true })
+    const name = f.name.replace(/\.[^.]+$/, '')
+    set({ musicName: name, sound: true })
+    saveSong(f, name)
     e.target.value = ''
   }
   const clear = () => {
@@ -102,6 +105,7 @@ function MusicPicker() {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current)
     urlRef.current = null
     set({ musicName: null })
+    clearSong()
   }
   return (
     <>

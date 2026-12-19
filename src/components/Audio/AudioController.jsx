@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useGarden, live } from '../../store/gardenStore'
 import { audio } from './audioEngine'
+import { loadSong } from './musicStore'
 import { on } from '../../animation/events'
 import { U } from '../../shaders/uniforms'
 
@@ -22,6 +23,14 @@ export default function AudioController() {
   useEffect(() => {
     let cancelled = false
     ;(async () => {
+      // a song this visitor picked before, remembered in this browser
+      const saved = await loadSong()
+      if (cancelled) return
+      if (saved?.blob) {
+        audio.setMusic(URL.createObjectURL(saved.blob))
+        useGarden.getState().set({ musicName: saved.name || 'Your song' })
+        return
+      }
       for (const name of ['background.mp3', 'background.m4a', 'background.ogg']) {
         try {
           const r = await fetch(`/music/${name}`, { method: 'HEAD' })
